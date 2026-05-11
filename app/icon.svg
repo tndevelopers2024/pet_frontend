@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Amber rounded background -->
+  <rect width="100" height="100" rx="22" fill="#f59e0b"/>
+
+  <!-- Toe pads -->
+  <ellipse cx="25" cy="33" rx="10" ry="13" fill="white"/>
+  <ellipse cx="42" cy="23" rx="10" ry="13" fill="white"/>
+  <ellipse cx="59" cy="23" rx="10" ry="13" fill="white"/>
+  <ellipse cx="76" cy="33" rx="10" ry="13" fill="white"/>
+
+  <!-- Main pad -->
+  <path d="M50 47 C30 47 22 57 24 66 C26 75 34 78 42 76 C46 75 48 74 50 74 C52 74 54 75 58 76 C66 78 74 75 76 66 C78 57 70 47 50 47 Z" fill="white"/>
+</svg>
