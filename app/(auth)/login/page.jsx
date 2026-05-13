@@ -28,7 +28,9 @@ export default function LoginPage() {
       const user = await api.post('/api/auth/login', values);
       if (user.token) saveToken(user.token);
       message.success('Welcome back!');
-      router.push(user.role === 'admin' ? '/admin/dashboard' : '/main');
+      if (user.role === 'admin') router.push('/admin/dashboard');
+      else if (!user.onboarding_complete) router.push('/onboarding');
+      else router.push('/main');
     } catch (err) {
       message.error(err.message || 'Login failed');
     } finally {

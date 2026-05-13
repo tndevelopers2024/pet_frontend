@@ -25,9 +25,10 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await api.post('/api/auth/register', values);
-      await api.post('/api/auth/login', { email: values.email, password: values.password });
-      message.success('Account created successfully!');
-      router.push('/main');
+      const user = await api.post('/api/auth/login', { email: values.email, password: values.password });
+      if (user.token) { const { saveToken } = await import('@/lib/auth'); saveToken(user.token); }
+      message.success('Account created! Let\'s onboard your pet.');
+      router.push('/onboarding');
     } catch (err) {
       message.error(err.message || 'Registration failed');
     } finally {

@@ -11,7 +11,9 @@ import {
   ScissorOutlined,
   WalletOutlined,
   BellOutlined,
-  TeamOutlined
+  TeamOutlined,
+  FormOutlined,
+  StarOutlined,
 } from '@ant-design/icons';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -23,8 +25,10 @@ const { Sider } = Layout;
 const CUSTOMER_LINKS = [
   { key: '/main', label: 'Home', icon: <HomeOutlined /> },
   { key: '/pets', label: 'My Pets', icon: <HeartOutlined /> },
+  { key: '/onboarding', label: 'Onboarding', icon: <FormOutlined /> },
   { key: '/boarding', label: 'Boarding', icon: <CalendarOutlined /> },
   { key: '/grooming', label: 'Grooming', icon: <ScissorOutlined /> },
+  { key: '/training', label: 'Training', icon: <StarOutlined /> },
   { key: '/packages', label: 'Packages', icon: <WalletOutlined /> },
   { key: '/notifications', label: 'Notifications', icon: <BellOutlined /> },
 ];
@@ -34,6 +38,7 @@ const ADMIN_LINKS = [
   { key: '/admin/users', label: 'Users', icon: <TeamOutlined /> },
   { key: '/admin/bookings/boarding', label: 'Boarding', icon: <HomeOutlined /> },
   { key: '/admin/bookings/grooming', label: 'Grooming', icon: <ScissorOutlined /> },
+  { key: '/admin/bookings/training', label: 'Training', icon: <StarOutlined /> },
   { key: '/admin/slots', label: 'Slots', icon: <ClockCircleOutlined /> },
   { key: '/admin/packages', label: 'Packages', icon: <RocketOutlined /> },
   { key: '/admin/notifications', label: 'Notifications', icon: <BellOutlined /> },

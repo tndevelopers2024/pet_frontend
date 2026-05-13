@@ -2,61 +2,45 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import dayjs from 'dayjs';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Form,
   Input,
-  Select,
-  DatePicker,
   Button,
   Typography,
   Card,
   ConfigProvider,
   Row,
   Col,
-  Tabs,
   message,
-  Space,
   Badge,
   Divider,
   Tag,
   Modal
 } from 'antd';
-import { 
-  ShieldCheck, 
-  Heart, 
-  Calendar, 
+import {
+  ShieldCheck,
   Star,
   ArrowRight,
   PawPrint,
-  User,
   Clock,
   CheckCircle,
   MapPin
 } from 'lucide-react';
-import { 
-  HeartFilled, 
-  StarFilled, 
-  CheckCircleOutlined,
-  EnvironmentOutlined,
-  TeamOutlined,
+import {
+  HeartFilled,
+  StarFilled,
   ArrowRightOutlined
 } from '@ant-design/icons';
-import Image from 'next/image';
 import { api } from '@/lib/api';
 import { saveToken, clearToken } from '@/lib/auth';
 
 const { Title, Text, Paragraph } = Typography;
-const { Option } = Select;
 
 export default function HomePage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState('boarding');
-  const [packages, setPackages] = useState([]);
   const [scrolled, setScrolled] = useState(false);
   const [authModal, setAuthModal] = useState(false);
-  const [pendingBooking, setPendingBooking] = useState(null);
   const [modalView, setModalView] = useState('login');
   const [authLoading, setAuthLoading] = useState(false);
   const [authForm] = Form.useForm();
@@ -64,7 +48,6 @@ export default function HomePage() {
   const [accountOpen, setAccountOpen] = useState(false);
 
   useEffect(() => {
-    api.get('/api/packages/public').then(setPackages).catch(console.error);
     api.get('/api/auth/me').then(setCurrentUser).catch(() => setCurrentUser(null));
     const handleScroll = () => setScrolled(window.scrollY > 50);
     const handleClick = (e) => { if (!e.target.closest('[data-account-menu]')) setAccountOpen(false); };
@@ -73,71 +56,11 @@ export default function HomePage() {
     return () => { window.removeEventListener('scroll', handleScroll); window.removeEventListener('click', handleClick); };
   }, []);
 
-  const onFinish = async (values) => {
-    const booking = { ...values, service: activeTab };
-    setPendingBooking(booking);
-
-    if (currentUser) {
-      // Already logged in — submit directly
-      if (activeTab === 'boarding') {
-        try {
-          const pets = await api.get('/api/pets');
-          let pet = pets.find(p => p.name.toLowerCase() === (values.petName || '').toLowerCase());
-          if (!pet) pet = await api.post('/api/pets', { name: values.petName, breed: values.petType || '' });
-          const startDate = values.date ? dayjs(values.date).format('YYYY-MM-DD') : dayjs().add(1, 'day').format('YYYY-MM-DD');
-          const endDate = dayjs(startDate).add(values.nights || 1, 'day').format('YYYY-MM-DD');
-          await api.post('/api/boarding', { pet_id: pet._id, start_date: startDate, end_date: endDate });
-          message.success('Boarding request submitted!');
-          router.push('/boarding');
-        } catch {
-          message.warning('Could not auto-submit. Redirecting to boarding page.');
-          router.push('/boarding');
-        }
-      } else {
-        message.info('Please select a time slot to complete your grooming booking.');
-        router.push('/grooming');
-      }
-      return;
-    }
-
-    setModalView('login');
-    authForm.resetFields();
-    setAuthModal(true);
-  };
-
-  async function afterAuth() {
+  function afterAuth(user) {
     setAuthModal(false);
-
-    if (!pendingBooking) { router.push('/main'); return; }
-
-    if (pendingBooking.service === 'boarding') {
-      try {
-        // Find or create the pet
-        const pets = await api.get('/api/pets');
-        let pet = pets.find(p => p.name.toLowerCase() === (pendingBooking.petName || '').toLowerCase());
-        if (!pet) {
-          pet = await api.post('/api/pets', {
-            name: pendingBooking.petName,
-            breed: pendingBooking.petType || '',
-          });
-        }
-
-        const startDate = pendingBooking.date
-          ? dayjs(pendingBooking.date).format('YYYY-MM-DD')
-          : dayjs().add(1, 'day').format('YYYY-MM-DD');
-        const endDate = dayjs(startDate).add(pendingBooking.nights || 1, 'day').format('YYYY-MM-DD');
-
-        await api.post('/api/boarding', { pet_id: pet._id, start_date: startDate, end_date: endDate });
-        message.success('Boarding request submitted! We\'ll confirm within 24 hours.');
-        router.push('/boarding');
-      } catch {
-        message.warning('Logged in! Please complete your boarding request from the booking page.');
-        router.push('/boarding');
-      }
-    } else {
-      message.info('Logged in! Please select a time slot to complete your grooming booking.');
-      router.push('/grooming');
-    }
+    if (user?.role === 'admin') router.push('/admin/dashboard');
+    else if (!user?.onboarding_complete) router.push('/onboarding');
+    else router.push('/main');
   }
 
   async function handleLogin(values) {
@@ -146,7 +69,7 @@ export default function HomePage() {
       const user = await api.post('/api/auth/login', values);
       if (user.token) saveToken(user.token);
       message.success('Welcome back!');
-      await afterAuth();
+      afterAuth(user);
     } catch (err) {
       message.error(err.message || 'Login failed');
     } finally {
@@ -160,8 +83,8 @@ export default function HomePage() {
       await api.post('/api/auth/register', values);
       const loggedIn = await api.post('/api/auth/login', { email: values.email, password: values.password });
       if (loggedIn.token) saveToken(loggedIn.token);
-      message.success('Account created! Welcome to Cutz to Cuddlez!');
-      await afterAuth();
+      message.success('Account created! Let\'s onboard your pet.');
+      afterAuth(loggedIn);
     } catch (err) {
       message.error(err.message || 'Registration failed');
     } finally {
@@ -216,8 +139,8 @@ export default function HomePage() {
             
             <div className="hidden md:flex items-center gap-10">
               <a href="#services" className="text-sm font-bold text-gray-600 hover:text-amber-600 transition-colors">Services</a>
-              <a href="#booking" className="text-sm font-bold text-gray-600 hover:text-amber-600 transition-colors">Book Now</a>
               <a href="#reviews" className="text-sm font-bold text-gray-600 hover:text-amber-600 transition-colors">Reviews</a>
+              <Link href="/get-started" className="text-sm font-bold text-gray-600 hover:text-amber-600 transition-colors">Get Started</Link>
 
               {currentUser ? (
                 <div style={{ position: 'relative' }} data-account-menu="true">
@@ -332,84 +255,47 @@ export default function HomePage() {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.8, delay: 0.2 }}
                 >
-                  <Card 
-                    id="booking"
-                    className="shadow-[0_40px_100px_-20px_rgba(245,158,11,0.15)] border-none p-4 md:p-10 rounded-[40px] bg-white relative overflow-hidden"
-                  >
+                  <Card className="shadow-[0_40px_100px_-20px_rgba(245,158,11,0.15)] border-none p-4 md:p-10 rounded-[40px] bg-white relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 rounded-bl-full -z-0" />
-                    
+
                     <div className="relative z-10">
-                      <Title level={2} className="!mb-2 !tracking-tighter">Fast Booking</Title>
-                      <Paragraph type="secondary" className="mb-8 font-medium">Select a service to check immediate availability.</Paragraph>
-                      
-                      <div className="bg-gray-50 p-1.5 rounded-[20px] mb-8 flex">
-                        {['boarding', 'grooming'].map(tab => (
-                          <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`flex-1 py-4 rounded-[16px] text-sm font-black transition-all duration-300 capitalize ${activeTab === tab ? 'bg-white shadow-lg text-amber-600 scale-[1.02]' : 'text-gray-400 hover:text-gray-600'}`}
-                          >
-                            {tab}
-                          </button>
+                      <div className="flex items-center gap-3 mb-8">
+                        <div className="w-12 h-12 bg-amber-500 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-amber-200">
+                          <PawPrint size={28} />
+                        </div>
+                        <div>
+                          <Title level={3} className="!mb-0 !tracking-tighter">Get Started</Title>
+                          <Text type="secondary" className="text-xs font-bold uppercase tracking-widest">It only takes 2 minutes</Text>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 mb-8">
+                        {[
+                          { step: '01', title: 'Create your account', desc: 'Sign up in under 30 seconds' },
+                          { step: '02', title: 'Onboard your pet', desc: 'Tell us about your furry friend' },
+                          { step: '03', title: 'Book services', desc: 'Grooming, boarding & more' },
+                        ].map(s => (
+                          <div key={s.step} className="flex items-center gap-4 p-4 rounded-2xl bg-gray-50">
+                            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xs font-black flex-shrink-0">{s.step}</div>
+                            <div>
+                              <p className="font-bold text-gray-900 text-sm m-0">{s.title}</p>
+                              <p className="text-gray-400 text-xs m-0">{s.desc}</p>
+                            </div>
+                          </div>
                         ))}
                       </div>
-                      
-                      <Form layout="vertical" onFinish={onFinish} size="large" className="space-y-4">
-                        <Row gutter={16}>
-                          <Col span={12}>
-                            <Form.Item name="petName" label={<Text strong className="text-[11px] uppercase tracking-wider text-gray-400">Pet Name</Text>} rules={[{ required: true }]}>
-                              <Input placeholder="Buddy" className="bg-gray-50 border-none hover:bg-gray-100 focus:bg-white" />
-                            </Form.Item>
-                          </Col>
-                          <Col span={12}>
-                            <Form.Item name="petType" label={<Text strong className="text-[11px] uppercase tracking-wider text-gray-400">Pet Breed</Text>} rules={[{ required: true }]}>
-                              <Select placeholder="Select Breed" className="custom-select">
-                                <Option value="dog">Golden Retriever</Option>
-                                <Option value="cat">Persian Cat</Option>
-                                <Option value="other">Other</Option>
-                              </Select>
-                            </Form.Item>
-                          </Col>
-                        </Row>
 
-                        <Form.Item name="date" label={<Text strong className="text-[11px] uppercase tracking-wider text-gray-400">{activeTab === 'boarding' ? 'Check-in Date' : 'Preferred Date'}</Text>} rules={[{ required: true }]}>
-                          <DatePicker className="w-full bg-gray-50 border-none hover:bg-gray-100 focus:bg-white" />
-                        </Form.Item>
-
-                        {activeTab === 'boarding' ? (
-                          <Form.Item name="nights" label={<Text strong className="text-[11px] uppercase tracking-wider text-gray-400">Number of Nights</Text>} rules={[{ required: true }]}>
-                            <Select placeholder="How many nights?">
-                              {[1,2,3,4,5,7,10,14].map(n => (
-                                <Option key={n} value={n}>{n} night{n > 1 ? 's' : ''}</Option>
-                              ))}
-                            </Select>
-                          </Form.Item>
-                        ) : (
-                          <Form.Item name="package" label={<Text strong className="text-[11px] uppercase tracking-wider text-gray-400">Grooming Package</Text>}>
-                            <Select placeholder={packages.length > 0 ? 'Select a package' : 'Choose after sign in'} disabled={packages.length === 0}>
-                              {packages.map(pkg => (
-                                <Option key={pkg._id} value={pkg._id}>
-                                  <span>{pkg.name}</span>
-                                  <span className="font-black text-amber-500 ml-2">₹{pkg.price}</span>
-                                </Option>
-                              ))}
-                            </Select>
-                          </Form.Item>
-                        )}
-
-                        <Button 
-                          type="primary" 
-                          block 
-                          size="large" 
-                          htmlType="submit"
-                          className="h-16 font-black text-lg mt-6 shadow-2xl shadow-amber-500/30 rounded-2xl group"
-                        >
-                          Check Availability <ArrowRightOutlined className="group-hover:translate-x-1 transition-transform ml-2" />
+                      <Link href="/get-started">
+                        <Button type="primary" block size="large" className="h-16 font-black text-lg shadow-2xl shadow-amber-500/30 rounded-2xl mb-4">
+                          Start Onboarding <ArrowRightOutlined className="ml-2" />
                         </Button>
-                        <div className="text-center">
-                          <Text type="secondary" className="text-[10px] uppercase font-black tracking-widest">Secure Booking • No Payment Needed Now</Text>
-                        </div>
-                      </Form>
+                      </Link>
+                      <div className="text-center">
+                        <Text type="secondary" className="text-sm">
+                          Already have an account?{' '}
+                          <Link href="/login" className="text-amber-600 font-bold hover:text-amber-700">Sign In</Link>
+                        </Text>
+                      </div>
                     </div>
                   </Card>
                 </motion.div>
@@ -580,8 +466,8 @@ export default function HomePage() {
                 <div className="flex flex-col gap-4 text-gray-500 font-bold text-sm">
                   <a href="#" className="hover:text-amber-600 transition-colors">Home</a>
                   <a href="#services" className="hover:text-amber-600 transition-colors">Services</a>
-                  <a href="#booking" className="hover:text-amber-600 transition-colors">Booking</a>
-                  <a href="/login" className="hover:text-amber-600 transition-colors">Login</a>
+                  <Link href="/get-started" className="hover:text-amber-600 transition-colors">Get Started</Link>
+                  <Link href="/login" className="hover:text-amber-600 transition-colors">Login</Link>
                 </div>
               </Col>
 
@@ -627,18 +513,6 @@ export default function HomePage() {
         width={460}
         styles={{ body: { padding: '32px 36px' } }}
       >
-        {/* Booking pill */}
-        {pendingBooking && (
-          <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '10px 14px', marginBottom: 24, display: 'flex', gap: 10, alignItems: 'center' }}>
-            <span style={{ fontSize: 18 }}>{pendingBooking.service === 'boarding' ? '🏠' : '✂️'}</span>
-            <span style={{ fontSize: 13, color: '#92400e', fontWeight: 600 }}>
-              {pendingBooking.service === 'boarding' ? 'Luxury Boarding' : 'Elite Grooming'}
-              {pendingBooking.petName ? ` · ${pendingBooking.petName}` : ''}
-              {pendingBooking.nights ? ` · ${pendingBooking.nights} night${pendingBooking.nights > 1 ? 's' : ''}` : ''}
-            </span>
-          </div>
-        )}
-
         {/* Tab toggle */}
         <div style={{ display: 'flex', background: '#f9fafb', borderRadius: 14, padding: 4, marginBottom: 24 }}>
           {['login', 'register'].map(v => (
@@ -677,7 +551,7 @@ export default function HomePage() {
               loading={authLoading}
               style={{ height: 48, borderRadius: 14, fontWeight: 700, fontSize: 15, boxShadow: '0 4px 16px rgba(245,158,11,0.3)' }}
             >
-              {modalView === 'login' ? `Sign In & Go to ${pendingBooking?.service === 'grooming' ? 'Grooming' : 'Boarding'}` : 'Create Account & Continue'}
+              {modalView === 'login' ? 'Sign In' : 'Create Account'}
             </Button>
           </Form.Item>
         </Form>

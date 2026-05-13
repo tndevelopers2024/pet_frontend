@@ -23,6 +23,7 @@ export default function AdminUsersPage() {
       if (activityFilter === 'has_pets' && !u.pet_count) return false;
       if (activityFilter === 'has_boarding' && !u.boarding_count) return false;
       if (activityFilter === 'has_grooming' && !u.grooming_count) return false;
+      if (activityFilter === 'not_onboarded' && u.onboarding_complete) return false;
       if (activityFilter === 'new' && u.boarding_count === 0 && u.grooming_count === 0) return true;
       if (activityFilter === 'new') return false;
       return true;
@@ -74,10 +75,11 @@ export default function AdminUsersPage() {
             <span style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Filter</span>
             {[
               { value: 'all',          label: 'All' },
-              { value: 'has_pets',     label: 'Has Pets' },
-              { value: 'has_boarding', label: 'Has Boarding' },
-              { value: 'has_grooming', label: 'Has Grooming' },
-              { value: 'new',          label: 'No Bookings' },
+              { value: 'has_pets',       label: 'Has Pets' },
+              { value: 'has_boarding',   label: 'Has Boarding' },
+              { value: 'has_grooming',   label: 'Has Grooming' },
+              { value: 'not_onboarded',  label: 'Not Onboarded' },
+              { value: 'new',            label: 'No Bookings' },
             ].map(f => (
               <button key={f.value} className={`filter-pill ${activityFilter === f.value ? 'active' : ''}`} onClick={() => setActivityFilter(f.value)}>
                 {f.label}
@@ -152,7 +154,17 @@ export default function AdminUsersPage() {
                     alt={u.name}
                   />
                   <div>
-                    <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: '#1c1917' }}>{u.name}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: '#1c1917' }}>{u.name}</p>
+                      <span style={{
+                        display: 'inline-block',
+                        background: u.onboarding_complete ? '#f0fdf4' : '#fef3c7',
+                        color: u.onboarding_complete ? '#15803d' : '#b45309',
+                        borderRadius: 100, padding: '1px 7px', fontSize: 10, fontWeight: 700,
+                      }}>
+                        {u.onboarding_complete ? '✓' : '⏳'}
+                      </span>
+                    </div>
                     {u.pet_count > 0 && (
                       <p style={{ margin: '1px 0 0', fontSize: 11, color: '#9ca3af' }}>
                         {u.pet_count} pet{u.pet_count !== 1 ? 's' : ''}

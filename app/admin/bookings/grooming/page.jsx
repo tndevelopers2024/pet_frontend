@@ -11,13 +11,14 @@ import dayjs from 'dayjs';
 const { Title, Text } = Typography;
 
 const STATUS_MAP = {
+  requested: { color: 'warning', label: 'Requested' },
   confirmed: { color: 'success', label: 'Confirmed' },
   completed: { color: 'default', label: 'Completed' },
   cancelled: { color: 'error',   label: 'Cancelled'  },
 };
 const SERVICE_LABELS = { bath: 'Bath', haircut: 'Haircut', bath_haircut: 'Bath + Haircut' };
 
-const STATUS_OPTIONS  = ['all', 'confirmed', 'completed', 'cancelled'];
+const STATUS_OPTIONS  = ['all', 'requested', 'confirmed', 'completed', 'cancelled'];
 const SERVICE_OPTIONS = ['all', 'bath', 'haircut', 'bath_haircut'];
 const SORT_OPTIONS = [
   { value: 'newest',   label: 'Newest First'       },
@@ -96,8 +97,8 @@ export default function AdminGroomingPage() {
       dataIndex: 'service_type',
       key: 'service_type',
       render: service => (
-        <Tag color="purple" style={{ borderRadius: 100, padding: '2px 10px', fontWeight: 700, fontSize: 10, textTransform: 'uppercase', border: 'none' }}>
-          {SERVICE_LABELS[service] || service}
+        <Tag color={service ? 'purple' : 'orange'} style={{ borderRadius: 100, padding: '2px 10px', fontWeight: 700, fontSize: 10, textTransform: 'uppercase', border: 'none' }}>
+          {SERVICE_LABELS[service] || 'Pending Selection'}
         </Tag>
       ),
     },

@@ -1,5 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 const SERVICES = [
   {
@@ -36,6 +37,14 @@ const SERVICES = [
 
 export default function MainDashboardPage() {
   const router = useRouter();
+
+  useEffect(() => {
+    import('@/lib/api').then(({ api }) => {
+      api.get('/api/auth/me').then(user => {
+        if (!user.onboarding_complete) router.replace('/onboarding');
+      }).catch(() => {});
+    });
+  }, []);
 
   return (
     <>

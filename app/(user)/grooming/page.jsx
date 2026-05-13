@@ -270,7 +270,7 @@ export default function GroomingPage() {
                             <span style={{ width: 6, height: 6, borderRadius: '50%', background: st.dot, display: 'inline-block' }} />
                             {st.label}
                           </span>
-                          {b.status === 'confirmed' && (
+                          {(b.status === 'confirmed' || b.status === 'requested') && (
                             <Popconfirm title="Cancel this appointment?" onConfirm={() => cancel(b._id)} okText="Yes" cancelText="No">
                               <button style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'DM Sans, sans-serif' }}>
                                 Cancel
